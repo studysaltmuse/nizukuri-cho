@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3e9d2">
+<meta name="description" content="品物の寸法から宅配サイズと合う箱を判定し、箱詰めの稽古8問で詰め方を磨く荷造りの帖。荷物の棚、星と自己ベスト、位6段階つき。">
+<title>荷造り帖 — 箱に詰めて、送り状を書く</title>
+<style>
+:root{
+  --bg:#f3e9d2; --surface:#fffaf0; --surface2:#eadfc6;
+  --ink:#33241a; --muted:#6f5a44; --outline:#d8c3a5;
+  --stamp:#b03a2e; --tape:#d9a441; --moss:#5c6b3c; --indigo:#33566e;
+  --radius-s:8px; --radius-m:12px; --radius-l:16px;
+  --shadow:0 1px 2px rgba(51,36,26,.10),0 6px 18px rgba(51,36,26,.10);
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;
+  font-size:16px;line-height:1.65;font-variant-numeric:tabular-nums}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:14px 20px;z-index:10}
+.skip:focus{left:0;min-height:48px}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 72px}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:2.2rem;margin:0;letter-spacing:.08em}
+h1 .en{font-size:.85rem;letter-spacing:.18em;color:var(--muted);margin-left:12px}
+.lede{color:var(--muted);margin:4px 0 0;max-width:44em}
+.rank{margin-left:auto;text-align:right}
+.rank .name{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:1.25rem;color:var(--stamp)}
+.rank .sub{font-size:.85rem;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;margin-top:20px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{min-width:0;background:var(--surface);border:1px solid var(--outline);border-radius:var(--radius-l);box-shadow:var(--shadow);padding:18px}
+.panel h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:1.3rem;margin:0 0 4px;letter-spacing:.06em}
+.panel .note{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+.levels{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.levels button{min-width:48px;min-height:48px;padding:6px 10px;border:1px solid var(--outline);border-radius:var(--radius-s);background:var(--surface);color:var(--ink)}
+.levels button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.levels button:disabled{opacity:.45;cursor:not-allowed}
+.levels .stars{display:block;font-size:.72rem;color:var(--tape);letter-spacing:.1em}
+.levels button[aria-pressed="true"] .stars{color:var(--tape)}
+.board-wrap{position:relative}
+.board{position:relative;width:100%;background:#e7d7b8;border:2px solid #a98a5f;border-radius:6px;overflow:hidden;touch-action:none}
+.box-area{position:absolute;left:0;top:0;width:100%;background:
+  repeating-linear-gradient(to right,rgba(122,82,48,.18) 0 1px,transparent 1px var(--cw)),
+  repeating-linear-gradient(to bottom,rgba(122,82,48,.18) 0 1px,transparent 1px var(--ch)),
+  #f7ecd2;border-bottom:3px dashed #a98a5f}
+.box-area::before,.box-area::after{content:"";position:absolute;background:rgba(217,164,65,.35)}
+.box-area::before{left:50%;top:0;width:26px;height:100%;transform:translateX(-50%)}
+.box-area::after{left:0;top:50%;width:100%;height:26px;transform:translateY(-50%)}
+.tray-label{position:absolute;left:8px;color:var(--muted);font-size:.8rem;letter-spacing:.2em}
+.item{position:absolute;border:2px solid rgba(51,36,26,.55);border-radius:4px;display:flex;align-items:center;justify-content:center;
+  text-align:center;font-size:.78rem;line-height:1.25;padding:2px;cursor:grab;user-select:none;-webkit-user-select:none;z-index:2}
+.item:active{cursor:grabbing}
+.item.sel{outline:3px solid var(--stamp);outline-offset:-1px;z-index:3}
+.item.inside{border-color:var(--moss)}
+.ghost{position:absolute;border:3px dashed var(--stamp);border-radius:4px;z-index:1;pointer-events:none}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.btn{min-height:48px;padding:8px 16px;border:1px solid var(--outline);border-radius:var(--radius-s);background:var(--surface);color:var(--ink)}
+.btn.primary{background:var(--stamp);border-color:var(--stamp);color:#fff}
+.btn:hover{border-color:var(--ink)}
+.status{margin-left:auto;color:var(--muted);font-size:.92rem}
+.msg{min-height:1.65em;margin:10px 0 0;font-weight:600}
+.msg .win{color:var(--moss)}
+form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:10px}
+input,select{width:100%;min-height:48px;font-size:16px;padding:8px 10px;border:1px solid var(--outline);border-radius:var(--radius-s);background:#fff;color:var(--ink);margin-top:4px}
+.ticket{margin-top:14px;border:2px solid var(--ink);border-radius:6px;padding:14px;background:#fff;position:relative}
+.ticket::before{content:"送り状";position:absolute;top:-.8em;left:12px;background:#fff;padding:0 8px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.3em}
+.ticket .big{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:1.9rem;line-height:1.2}
+.ticket .big .cls{color:var(--stamp)}
+.ticket dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:10px 0 0;font-size:.94rem}
+.ticket dt{color:var(--muted)}
+.ticket dd{margin:0}
+.fillbar{height:14px;background:var(--surface2);border-radius:7px;overflow:hidden;margin-top:10px}
+.fillbar i{display:block;height:100%;background:var(--tape)}
+.small{font-size:.85rem;color:var(--muted)}
+.shelf{list-style:none;margin:12px 0 0;padding:0}
+.shelf li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--outline);padding:8px 0}
+.shelf .meta{flex:1;min-width:0}
+.shelf .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelf button{min-width:48px;min-height:48px;border:1px solid var(--outline);border-radius:var(--radius-s);background:var(--surface)}
+.empty{color:var(--muted);border:1px dashed var(--outline);border-radius:var(--radius-m);padding:14px;text-align:center;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:24px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>荷造り帖<span class="en">NIZUKURI-CHO — PACK &amp; SHIP</span></h1>
+    <p class="lede">箱にきっちり詰める稽古と、品物の寸法から宅配サイズ・合う箱を判定する送り状。詰めるほど位が上がります。</p>
+  </div>
+  <div class="rank" aria-live="polite">
+    <div class="name" id="rankName">見習い</div>
+    <div class="sub" id="rankSub">星 0 / 24</div>
+  </div>
+</header>
+
+<main id="main" class="grid">
+<section class="panel" aria-labelledby="gameTitle">
+  <h2 id="gameTitle">詰め方稽古</h2>
+  <p class="note">下の荷物をドラッグして、上の箱（点線より上）に全部収めてください。選んで矢印キーでも動かせます。回すは R キーか二度押し。隙間なく詰め切ると星が付きます。</p>
+  <div class="levels" id="levels" role="group" aria-label="稽古の選択"></div>
+  <div class="board-wrap"><div class="board" id="board" aria-label="箱と荷物置き場"></div></div>
+  <div class="controls">
+    <button class="btn" type="button" id="rotateBtn">回す</button>
+    <button class="btn" type="button" id="hintBtn">置き場所の手がかり</button>
+    <button class="btn" type="button" id="resetBtn">並べ直す</button>
+    <span class="status" id="status">0手 ・ 0:00</span>
+  </div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</section>
+
+<section class="panel" aria-labelledby="shipTitle">
+  <h2 id="shipTitle">送り状の判定</h2>
+  <p class="note">品物の寸法と重さを入れると、三辺合計の宅配サイズと、緩衝材を入れて収まる一番小さい箱を出します。</p>
+  <form id="shipForm">
+    <label>品物の名前<input id="pName" type="text" maxlength="40" placeholder="例: 本10冊" autocomplete="off"></label>
+    <div class="row">
+      <label>縦（cm）<input id="pL" type="number" min="1" max="200" step="0.5" value="30" required></label>
+      <label>横（cm）<input id="pW" type="number" min="1" max="200" step="0.5" value="22" required></label>
+      <label>高さ（cm）<input id="pH" type="number" min="1" max="200" step="0.5" value="12" required></label>
+      <label>重さ（kg）<input id="pKg" type="number" min="0" max="100" step="0.1" value="3" required></label>
+    </div>
+    <label>緩衝材の余白（片側）
+      <select id="pMargin">
+        <option value="0">なし（ぴったり）</option>
+        <option value="1">1cm</option>
+        <option value="2" selected>2cm（おすすめ）</option>
+        <option value="4">4cm（割れ物）</option>
+      </select>
+    </label>
+  </form>
+  <div class="ticket" id="ticket" aria-live="polite"></div>
+  <div class="controls">
+    <button class="btn primary" type="button" id="saveParcel">荷物の棚に保存</button>
+    <button class="btn" type="button" id="copyParcel">判定をコピー</button>
+  </div>
+  <p class="small">サイズ区分と重量上限は一般的な宅配便の目安です。業者・サービスで異なるので、送る前に各社の案内を確認してください。箱は内寸の候補から選んでいます。</p>
+  <h2 style="margin-top:20px">荷物の棚</h2>
+  <div id="shelfBox"></div>
+  <div class="controls">
+    <button class="btn" type="button" id="eraseBtn">記録を消す</button>
+  </div>
+</section>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/*PURE-BEGIN*/
+const LEVELS=[
+ {box:[8,6],par:45,items:[["本",0,0,5,3],["衣類",5,0,3,3],["食器",0,3,5,3],["小物",5,3,3,3]]},
+ {box:[10,7],par:60,items:[["額縁",0,0,4,7],["本",4,0,6,3],["衣類",4,3,6,4]]},
+ {box:[10,8],par:75,items:[["鍋",0,0,6,5],["食器",6,0,4,5],["本",0,5,10,3]]},
+ {box:[12,8],par:90,items:[["衣類",0,0,5,8],["本",5,0,7,4],["食器",5,4,4,4],["小物",9,4,3,4]]},
+ {box:[12,10],par:105,items:[["布団袋",0,0,7,6],["衣類",7,0,5,6],["本",0,6,7,4],["食器",7,6,5,4]]},
+ {box:[14,10],par:120,items:[["額縁",0,0,6,10],["本",6,0,8,4],["衣類",6,4,5,6],["小物",11,4,3,6]]},
+ {box:[14,12],par:150,items:[["布団袋",0,0,8,7],["衣類",8,0,6,7],["食器",0,7,5,5],["本",5,7,9,5]]},
+ {box:[16,12],par:180,items:[["額縁",0,0,7,12],["本",7,0,9,5],["食器",7,5,4,7],["衣類",11,5,5,7]]}
+];
+const BOXES=[[27,20,13],[34,25,15],[34,27,16],[38,27,20],[42,30,20],[44,32,24],[50,38,32],[58,42,40],[66,48,46],[74,54,52]];
+const CLASSES=[[60,2],[80,5],[100,10],[120,15],[140,20],[160,25],[180,30],[200,30]];
+const RANKS=[[0,"見習い"],[4,"紙とテープ"],[8,"箱選び"],[12,"詰め師"],[16,"荷造り名人"],[20,"送り状の主"]];
+function sizeClass(sum,kg){
+  for(const [c,w] of CLASSES) if(sum<=c && kg<=w) return c;
+  return null;
+}
+function perms(a){return [[a[0],a[1],a[2]],[a[0],a[2],a[1]],[a[1],a[0],a[2]],[a[1],a[2],a[0]],[a[2],a[0],a[1]],[a[2],a[1],a[0]]];}
+function bestBox(need){
+  let best=null;
+  for(const b of BOXES){
+    for(const p of perms(need)){
+      if(p[0]<=b[0]&&p[1]<=b[1]&&p[2]<=b[2]){
+        const vol=b[0]*b[1]*b[2];
+        if(!best||vol<best.vol) best={box:b,placed:p,vol};
+        break;
+      }
+    }
+  }
+  return best;
+}
+function judge(l,w,h,kg,margin){
+  const need=[l+margin*2,w+margin*2,h+margin*2];
+  const found=bestBox(need);
+  const outer=found?found.box:need.map(v=>Math.ceil(v));
+  const sum=outer[0]+outer[1]+outer[2];
+  return {need,box:found?found.box:null,placed:found?found.placed:null,
+    sum,cls:sizeClass(sum,kg),
+    fill:found?Math.round(1000*(l*w*h)/(found.box[0]*found.box[1]*found.box[2]))/10:null};
+}
+function overlaps(a,b){return a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;}
+function sanitizeState(raw){
+  const s={stars:Array(8).fill(0),best:Array(8).fill(null),parcels:[]};
+  if(!raw||typeof raw!=="object") return s;
+  if(Array.isArray(raw.stars)) raw.stars.slice(0,8).forEach((v,i)=>{
+    if(Number.isInteger(v)) s.stars[i]=Math.max(0,Math.min(3,v));});
+  if(Array.isArray(raw.best)) raw.best.slice(0,8).forEach((v,i)=>{
+    if(Number.isFinite(v)&&v>0&&v<86400) s.best[i]=Math.round(v);});
+  if(Array.isArray(raw.parcels)) s.parcels=raw.parcels.slice(0,30).filter(p=>
+    p&&typeof p.name==="string"&&[p.l,p.w,p.h].every(v=>Number.isFinite(v)&&v>0&&v<=200)
+    &&Number.isFinite(p.kg)&&p.kg>=0&&p.kg<=100)
+    .map(p=>({name:p.name.trim().slice(0,40)||"荷物",l:p.l,w:p.w,h:p.h,kg:p.kg,
+      cls:(p.cls===null||CLASSES.some(c=>c[0]===p.cls))?p.cls:null}));
+  return s;
+}
+/*PURE-END*/
+
+const $=id=>document.getElementById(id);
+const KEY="nizukuri-cho-v1";
+let state=sanitizeState(null);
+try{ state=sanitizeState(JSON.parse(localStorage.getItem(KEY)||"null")); }catch(e){}
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify(state)); }
+  catch(e){ toast("保存できませんでした。ブラウザの空き容量を確認してください。"); }
+}
+let toastTimer=null;
+function toast(text){
+  const t=$("toast"); t.textContent=text; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2600);
+}
+const COLORS=["#e8c98a","#b9c48d","#d9a08a","#9db8c6","#cbb3d9","#e5d3a1"];
+let levelIdx=0, items=[], boardH=0, selected=0, moves=0, startedAt=null, elapsed=0, timerId=null, hintUsed=false, finished=false;
+
+function unlocked(i){ return i===0 || state.stars[i-1]>0; }
+function renderLevels(){
+  const box=$("levels"); box.innerHTML="";
+  LEVELS.forEach((lv,i)=>{
+    const b=document.createElement("button");
+    b.type="button"; b.disabled=!unlocked(i);
+    b.setAttribute("aria-pressed",String(i===levelIdx));
+    b.setAttribute("aria-label","稽古"+(i+1)+(unlocked(i)?"":"（前の稽古を詰め切ると開きます）"));
+    b.innerHTML=(i+1)+'<span class="stars">'+("★".repeat(state.stars[i])+"☆".repeat(3-state.stars[i]))+"</span>";
+    b.addEventListener("click",()=>startLevel(i));
+    box.appendChild(b);
+  });
+  const total=state.stars.reduce((a,b)=>a+b,0);
+  let rank=RANKS[0][1];
+  for(const [need,name] of RANKS) if(total>=need) rank=name;
+  $("rankName").textContent=rank;
+  $("rankSub").textContent="星 "+total+" / 24 ・ 棚の荷物 "+state.parcels.length+"件";
+}
+function trayLayout(lv){
+  const [bw,bh]=lv.box;
+  const placed=lv.items.map(([name,sx,sy,sw,sh],i)=>{
+    const w=Math.max(sw,sh),h=Math.min(sw,sh);
+    return {name,sol:{x:sx,y:sy,w:sw,h:sh},x:0,y:0,w,h,color:COLORS[i%COLORS.length]};
+  });
+  const order=[...placed].sort((a,b)=>b.h-a.h);
+  let x=0,y=bh,rowH=0;
+  for(const it of order){
+    if(x+it.w>bw){ x=0; y+=rowH; rowH=0; }
+    it.x=x; it.y=y; x+=it.w; rowH=Math.max(rowH,it.h);
+  }
+  return {items:placed,boardH:y+rowH};
+}
+function startLevel(i){
+  levelIdx=i; moves=0; elapsed=0; startedAt=null; hintUsed=false; finished=false; selected=0;
+  clearInterval(timerId); timerId=null;
+  const t=trayLayout(LEVELS[i]); items=t.items; boardH=t.boardH;
+  $("msg").textContent="稽古"+(i+1)+"：箱は "+LEVELS[i].box[0]+"×"+LEVELS[i].box[1]+"。荷物"+items.length+"点を全部収めてください。";
+  renderLevels(); renderBoard(); renderStatus();
+}
+function fmtTime(s){ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function renderStatus(){
+  const best=state.best[levelIdx];
+  $("status").textContent=moves+"手 ・ "+fmtTime(elapsed)+(best?" ・ 自己ベスト "+fmtTime(best):"");
+}
+function tick(){
+  if(startedAt&&!finished){ elapsed=Math.floor((Date.now()-startedAt)/1000); renderStatus(); }
+}
+function ensureTimer(){
+  if(!startedAt){ startedAt=Date.now(); timerId=setInterval(tick,500); }
+}
+function renderBoard(){
+  const lv=LEVELS[levelIdx], [bw,bh]=lv.box;
+  const board=$("board");
+  board.style.aspectRatio=bw+" / "+boardH;
+  board.innerHTML="";
+  const area=document.createElement("div");
+  area.className="box-area";
+  area.style.height=(100*bh/boardH)+"%";
+  area.style.setProperty("--cw",(100/bw)+"%");
+  area.style.setProperty("--ch",(100/bh)+"%");
+  board.appendChild(area);
+  const label=document.createElement("div");
+  label.className="tray-label";
+  label.style.top="calc("+(100*bh/boardH)+"% + 4px)";
+  label.textContent="荷 物 置 き 場";
+  board.appendChild(label);
+  items.forEach((it,i)=>{
+    const el=document.createElement("div");
+    el.className="item"+(i===selected?" sel":"")+(it.y+it.h<=bh?" inside":"");
+    el.style.left=(100*it.x/bw)+"%"; el.style.top=(100*it.y/boardH)+"%";
+    el.style.width=(100*it.w/bw)+"%"; el.style.height=(100*it.h/boardH)+"%";
+    el.style.background=it.color;
+    el.tabIndex=0; el.setAttribute("role","button");
+    el.setAttribute("aria-label",it.name+" "+it.w+"×"+it.h+"。矢印キーで移動、Rで回す");
+    el.textContent=it.name+" "+it.w+"×"+it.h;
+    el.addEventListener("pointerdown",e=>startDrag(e,i,el));
+    el.addEventListener("dblclick",()=>{ selected=i; rotateSelected(); });
+    el.addEventListener("keydown",e=>itemKey(e,i));
+    el.addEventListener("focus",()=>{ if(selected!==i){ selected=i; renderBoard(); const els=board.querySelectorAll(".item"); if(els[i]) els[i].focus({preventScroll:true}); } });
+    board.appendChild(el);
+  });
+}
+function collides(idx,x,y,w,h){
+  return items.some((o,j)=>j!==idx&&overlaps({x,y,w,h},o));
+}
+function tryPlace(idx,x,y,w,h){
+  const [bw]=LEVELS[levelIdx].box;
+  if(x<0||y<0||x+w>bw||y+h>boardH) return false;
+  if(collides(idx,x,y,w,h)) return false;
+  const it=items[idx];
+  if(it.x!==x||it.y!==y||it.w!==w||it.h!==h){ moves++; ensureTimer(); }
+  it.x=x; it.y=y; it.w=w; it.h=h;
+  renderBoard(); renderStatus(); checkWin();
+  return true;
+}
+function rotateSelected(){
+  if(finished) return;
+  const it=items[selected];
+  if(it.w===it.h){ toast("正方形は回しても同じ形です。"); return; }
+  if(!tryPlace(selected,it.x,it.y,it.h,it.w))
+    toast("回すとぶつかります。少しずらしてから回してください。");
+}
+function itemKey(e,i){
+  selected=i;
+  const it=items[i];
+  const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  if(dirs[e.key]){ e.preventDefault(); tryPlace(i,it.x+dirs[e.key][0],it.y+dirs[e.key][1],it.w,it.h); refocus(i); }
+  else if(e.key==="r"||e.key==="R"){ e.preventDefault(); rotateSelected(); refocus(i); }
+}
+function refocus(i){
+  const els=$("board").querySelectorAll(".item");
+  if(els[i]) els[i].focus({preventScroll:true});
+}
+function startDrag(e,i,el){
+  if(finished) return;
+  e.preventDefault(); selected=i;
+  const board=$("board"), rect=board.getBoundingClientRect();
+  const [bw]=LEVELS[levelIdx].box;
+  const cellW=rect.width/bw, cellH=rect.height/boardH;
+  const it=items[i], orig={x:it.x,y:it.y};
+  const offX=(e.clientX-rect.left)/cellW-it.x, offY=(e.clientY-rect.top)/cellH-it.y;
+  el.setPointerCapture(e.pointerId);
+  el.style.zIndex=5;
+  function move(ev){
+    const nx=(ev.clientX-rect.left)/cellW-offX, ny=(ev.clientY-rect.top)/cellH-offY;
+    el.style.left=(100*nx/bw)+"%"; el.style.top=(100*ny/boardH)+"%";
+  }
+  function up(ev){
+    el.removeEventListener("pointermove",move);
+    el.removeEventListener("pointerup",up);
+    el.removeEventListener("pointercancel",up);
+    const nx=Math.round((ev.clientX-rect.left)/cellW-offX);
+    const ny=Math.round((ev.clientY-rect.top)/cellH-offY);
+    if(!tryPlace(i,nx,ny,it.w,it.h)){
+      if(nx!==orig.x||ny!==orig.y) toast("そこには置けません（重なるか、はみ出します）。");
+      renderBoard();
+    }
+  }
+  el.addEventListener("pointermove",move);
+  el.addEventListener("pointerup",up);
+  el.addEventListener("pointercancel",up);
+  renderBoardSelectionOnly();
+}
+function renderBoardSelectionOnly(){
+  document.querySelectorAll("#board .item").forEach((el,i)=>el.classList.toggle("sel",i===selected));
+}
+function checkWin(){
+  const [,bh]=LEVELS[levelIdx].box;
+  if(finished||!items.every(it=>it.y+it.h<=bh)) return;
+  finished=true; clearInterval(timerId);
+  if(startedAt) elapsed=Math.max(1,Math.round((Date.now()-startedAt)/1000));
+  const par=LEVELS[levelIdx].par;
+  let stars=elapsed<=par?3:(elapsed<=par*2?2:1);
+  if(hintUsed) stars=Math.min(stars,2);
+  const prevBest=state.best[levelIdx];
+  state.stars[levelIdx]=Math.max(state.stars[levelIdx],stars);
+  if(!prevBest||elapsed<prevBest) state.best[levelIdx]=elapsed;
+  save(); renderLevels(); renderStatus();
+  const next=levelIdx+1<LEVELS.length?"次の稽古が開きました。":"全ての稽古を詰め切りました。";
+  $("msg").innerHTML='<span class="win">詰め切りました。</span> '+fmtTime(elapsed)+"・"+moves+"手・星"+stars+"。"+next;
+}
+$("rotateBtn").addEventListener("click",rotateSelected);
+$("resetBtn").addEventListener("click",()=>startLevel(levelIdx));
+$("hintBtn").addEventListener("click",()=>{
+  if(finished) return;
+  const [,bh]=LEVELS[levelIdx].box;
+  const idx=items.findIndex(it=>it.y+it.h>bh);
+  if(idx<0){ toast("全部、箱の中に入っています。"); return; }
+  hintUsed=true; selected=idx; renderBoard();
+  const sol=items[idx].sol, [bw]=LEVELS[levelIdx].box;
+  const g=document.createElement("div");
+  g.className="ghost";
+  g.style.left=(100*sol.x/bw)+"%"; g.style.top=(100*sol.y/boardH)+"%";
+  g.style.width=(100*sol.w/bw)+"%"; g.style.height=(100*sol.h/boardH)+"%";
+  $("board").appendChild(g);
+  $("msg").textContent="「"+items[idx].name+"」は点線の場所に収まります（星は最大2つになります）。";
+  setTimeout(()=>g.remove(),3500);
+});
+
+/* ---- 送り状の判定 ---- */
+function readParcel(){
+  const num=id=>{ const v=parseFloat($(id).value); return Number.isFinite(v)?v:NaN; };
+  return {name:$("pName").value.trim().slice(0,40)||"荷物",
+    l:num("pL"),w:num("pW"),h:num("pH"),kg:num("pKg"),margin:parseFloat($("pMargin").value)||0};
+}
+function validParcel(p){
+  return [p.l,p.w,p.h].every(v=>v>0&&v<=200)&&p.kg>=0&&p.kg<=100;
+}
+function renderTicket(){
+  const p=readParcel(), t=$("ticket");
+  if(!validParcel(p)){
+    t.innerHTML='<p class="small">寸法は1〜200cm、重さは0〜100kgで入れてください。</p>';
+    return null;
+  }
+  const j=judge(p.l,p.w,p.h,p.kg,p.margin);
+  const clsText=j.cls?j.cls+"サイズ":"200サイズ超（要相談）";
+  const boxText=j.box?("内寸 "+j.box.join("×")+"cm の箱"):("候補の箱に収まりません。内寸 "+j.need.map(v=>Math.ceil(v)).join("×")+"cm 以上を探してください");
+  const gap=j.box?j.box.map((b,i)=>Math.round((b-j.placed[i])*10)/10):null;
+  t.innerHTML=
+    '<div class="big"><span class="cls">'+clsText+'</span></div>'+
+    "<dl>"+
+    "<dt>品物</dt><dd>"+escapeHtml(p.name)+"（"+p.l+"×"+p.w+"×"+p.h+"cm・"+p.kg+"kg）</dd>"+
+    "<dt>必要な内寸</dt><dd>"+j.need.map(v=>Math.round(v*10)/10).join("×")+"cm（余白 片側"+p.margin+"cm）</dd>"+
+    "<dt>合う箱</dt><dd>"+boxText+"</dd>"+
+    (gap?"<dt>箱との差</dt><dd>"+gap.join(" / ")+"cm</dd>":"")+
+    "<dt>三辺合計</dt><dd>"+(Math.round(j.sum*10)/10)+"cm</dd>"+
+    (j.fill!==null?"<dt>箱の充填率</dt><dd>"+j.fill+"%</dd>":"")+
+    "</dl>"+
+    (j.fill!==null?'<div class="fillbar" aria-hidden="true"><i style="width:'+Math.min(100,j.fill)+'%"></i></div>':"")+
+    (j.fill!==null&&j.fill<35?'<p class="small">箱が大きめです。緩衝材を増やすか、余白を下げて小さい箱を狙えます。</p>':"");
+  return {p,j};
+}
+function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function renderShelf(){
+  const box=$("shelfBox");
+  if(!state.parcels.length){
+    box.innerHTML='<div class="empty">まだ荷物がありません。判定したら「荷物の棚に保存」で残せます。</div>';
+    return;
+  }
+  const ul=document.createElement("ul"); ul.className="shelf";
+  state.parcels.forEach((p,i)=>{
+    const li=document.createElement("li");
+    li.innerHTML='<div class="meta"><b>'+escapeHtml(p.name)+'</b><span class="small">'+
+      p.l+"×"+p.w+"×"+p.h+"cm・"+p.kg+"kg ・ "+(p.cls?p.cls+"サイズ":"200超")+"</span></div>";
+    const del=document.createElement("button");
+    del.type="button"; del.textContent="外す";
+    del.setAttribute("aria-label",p.name+"を棚から外す");
+    del.addEventListener("click",()=>{
+      state.parcels.splice(i,1); save(); renderShelf(); renderLevels();
+      toast("棚から外しました。");
+    });
+    li.appendChild(del); ul.appendChild(li);
+  });
+  box.innerHTML=""; box.appendChild(ul);
+}
+$("shipForm").addEventListener("input",renderTicket);
+$("saveParcel").addEventListener("click",()=>{
+  const r=renderTicket(); if(!r){ toast("寸法を確認してください。"); return; }
+  state.parcels.unshift({name:r.p.name,l:r.p.l,w:r.p.w,h:r.p.h,kg:r.p.kg,cls:r.j.cls});
+  state.parcels=state.parcels.slice(0,30);
+  save(); renderShelf(); renderLevels();
+  toast("「"+r.p.name+"」を棚に保存しました。");
+});
+$("copyParcel").addEventListener("click",async()=>{
+  const r=renderTicket(); if(!r){ toast("寸法を確認してください。"); return; }
+  const text="荷造り帖の判定: "+r.p.name+" "+r.p.l+"×"+r.p.w+"×"+r.p.h+"cm・"+r.p.kg+"kg → "+
+    (r.j.cls?r.j.cls+"サイズ":"200サイズ超")+"、三辺合計"+(Math.round(r.j.sum*10)/10)+"cm"+
+    (r.j.box?"、合う箱は内寸"+r.j.box.join("×")+"cm":"");
+  try{ await navigator.clipboard.writeText(text); toast("判定をコピーしました。"); }
+  catch(e){ toast("コピーできませんでした。画面の判定をご覧ください。"); }
+});
+let eraseArmed=false;
+$("eraseBtn").addEventListener("click",e=>{
+  if(!eraseArmed){ eraseArmed=true; e.target.textContent="本当に消す（もう一度押す）";
+    setTimeout(()=>{eraseArmed=false;e.target.textContent="記録を消す";},3000); return; }
+  eraseArmed=false; e.target.textContent="記録を消す";
+  state=sanitizeState(null); save(); startLevel(0); renderShelf(); renderTicket();
+  toast("記録を消しました。");
+});
+
+startLevel(0);
+renderTicket();
+renderShelf();
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
